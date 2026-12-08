@@ -12,7 +12,11 @@ function layout(kind) {
     const frac = i / L;
     if (kind === 'spiral') {
       const a = -Math.PI / 2 + frac * 2 * Math.PI;
-      const r = 34 + (p - 1 + frac) * 40;
+      // Each turn starts and ends on the noble-gas line (top), so the period is one full loop.
+      // Two spacings: the same angle step within a row, and a larger gap from the last element of a row
+      // to the first of the next, so H/He (row 1) and the inner loops are not crowded.
+      const STEP = 40, ROW_GAP = 30;
+      const r = 30 + ((i - 1) / L) * STEP + (p - 1) * (STEP + ROW_GAP);
       pts.push({ z, x: Math.cos(a) * r, y: Math.sin(a) * r });
     } else {
       const x = start[p - 1] + i; // one unit per element

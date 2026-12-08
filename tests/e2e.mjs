@@ -57,21 +57,21 @@ for (const vp of VPS) {
   await page.locator('.player button[aria-label="Next element"]').click();
   check(`${t} player reaches Cr`, (await page.locator('.el-sym').innerText()) === 'Cr');
   check(`${t} Cr exception shown`, (await page.locator('.diff').innerText()).includes('3d⁵ 4s¹'));
-  check(`${t} 24 cells lit`, (await page.locator('.ptable .cell.on').count()) === 24);
+  check(`${t} 24 cells lit`, (await page.locator('.visual .ptable .cell.on').count()) === 24);
   await shot('order-Cr');
   await page.locator('.player .primary').click(); await page.waitForTimeout(1600); await page.locator('.player .primary').click();
   const z = Number(await page.locator('.el-z').innerText());
   check(`${t} play advances`, z >= 25, `Z=${z}`);
-  await page.locator('.ptable .cell[data-z="57"]').click();
+  await page.locator('.visual .ptable .cell[data-z="57"]').click();
   check(`${t} tap La: 4f by rule, NIST differs`, (await page.locator('.el-last').innerText()).includes('4f') && (await page.locator('.diff').count()) === 1);
-  await page.locator('.ptable .cell[data-z="118"]').click();
+  await page.locator('.visual .ptable .cell[data-z="118"]').click();
   check(`${t} Og predicted note`, (await page.locator('.el-text .small').last().innerText()).includes('Not measured'));
 
   // Step 4: blocks
   await page.goto(BASE + '#/step/4'); await page.waitForSelector('.formula-text');
   await page.locator('.seg-btn[data-b="d"]').click(); await page.waitForTimeout(400);
   check(`${t} d formula = 10`, (await page.locator('.formula-text').innerText()).includes('5 orbitals × 2 electrons = 10'));
-  const dCols = await page.evaluate(() => new Set([...document.querySelectorAll('.ptable .cell.b-d')].map((c) => c.style.gridColumn)).size);
+  const dCols = await page.evaluate(() => new Set([...document.querySelectorAll('.visual .ptable .cell.b-d')].map((c) => c.style.gridColumn)).size);
   check(`${t} d block is 10 columns wide`, dCols === 10);
   const widths = await page.evaluate(() => Object.fromEntries(['s', 'p', 'f'].map((b) => [b, new Set([...document.querySelectorAll(`.ptable .cell.b-${b}`)].filter((c) => c.dataset.z !== '2' && c.dataset.z !== '1').map((c) => c.style.gridColumn)).size])));
   check(`${t} s/p/f widths 2/6/14 (H, He aside)`, widths.s === 2 && widths.p === 6 && widths.f === 14, JSON.stringify(widths));
@@ -81,7 +81,7 @@ for (const vp of VPS) {
   // Step 5: long form
   await page.goto(BASE + '#/step/5'); await page.waitForSelector('.shape');
   await page.locator('.shape .seg-btn').nth(1).click(); await page.waitForTimeout(400);
-  const cols = await page.evaluate(() => getComputedStyle(document.querySelector('.ptable')).gridTemplateColumns.split(' ').length);
+  const cols = await page.evaluate(() => getComputedStyle(document.querySelector('.scroll-x.active .ptable')).gridTemplateColumns.split(' ').length);
   check(`${t} long form has 32 columns`, cols === 32);
   await shot('long-form');
 
@@ -95,6 +95,56 @@ for (const vp of VPS) {
   await page.locator('.seg-btn[data-k="wave"]').click();
   check(`${t} wave view`, (await page.locator('.alt-wave .alt-el').count()) === 118);
   if (t !== '412x915') await shot('wave');
+
+
+  // 0.2.0: touch magnifier (step 3), swipe hint + fit (step 5), spiral centre, drawn spin arrows
+  const cdp = await ctx.newCDPSession(page);
+  const touch = async (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  const centre = async (sel) => { const b = await page.locator(sel).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+  await page.goto(BASE + '#/step/3'); await page.waitForSelector('.el-card .el-sym');
+  await page.locator('.slider').fill('1');
+  if (vp.hasTouch) {
+    const fe = await centre('.visual .ptable .cell[data-z="26"]');
+    await touch('touchStart', fe.x, fe.y); await page.waitForTimeout(150);
+    const loupeVisible = await page.locator('.loupe:not([hidden])').isVisible();
+    const lens = await page.locator('.loupe .cell.lens').getAttribute('data-z');
+    const cellPx = await page.evaluate(() => document.querySelector('.loupe .cell.lens')?.getBoundingClientRect().width || 0);
+    await page.screenshot({ path: `shots/${t}-magnifier.png` });
+    // slide to copper (29)
+    const cu = await centre('.visual .ptable .cell[data-z="29"]');
+    await touch('touchMove', cu.x, cu.y); await page.waitForTimeout(100);
+    const lens2 = await page.locator('.loupe .cell.lens').getAttribute('data-z');
+    await touch('touchEnd'); await page.waitForTimeout(300);
+    const picked = await page.locator('.el-sym').innerText();
+    const hidden = !(await page.locator('.loupe:not([hidden])').isVisible());
+    check(`${t} touch magnifier shows loupe on Fe`, loupeVisible && lens === '26', `lens=${lens}`);
+    check(`${t} magnifier cell >= 44px`, cellPx >= 44, `${cellPx.toFixed(1)}px`);
+    check(`${t} slide to Cu then lift picks Cu`, lens2 === '29' && picked === 'Cu' && hidden, `lens=${lens2} picked=${picked} hidden=${hidden}`);
+  }
+  await page.locator('.visual .ptable .cell[data-z="26"]').click();
+  check(`${t} mouse/tap click on cell still works`, (await page.locator('.el-sym').innerText()) === 'Fe');
+  check(`${t} no text-character arrows in orbital boxes`, (await page.evaluate(() => [...document.querySelectorAll('.box')].every((b) => !/[↑↓]/.test(b.textContent)))) && (await page.locator('.box .spins').count()) > 0);
+
+  // Step 5
+  await page.goto(BASE + '#/step/5'); await page.waitForSelector('.shape');
+  await page.locator('.shape .seg-btn').nth(1).click(); await page.waitForTimeout(500);
+  const sw = await page.evaluate(() => { const h = document.querySelector('.swipe-hint'); const w = document.querySelector('.scroll-x.active');
+    return { hint: !h.hidden, overflow: w.scrollWidth > w.clientWidth + 2, fade: w.classList.contains('more-right') }; });
+  if (t === '412x915') {
+    check(`${t} 32-col: swipe hint + fade shown`, sw.hint && sw.overflow && sw.fade, JSON.stringify(sw));
+    await shot('long-form-swipe');
+    await page.evaluate(() => { const w = document.querySelector('.scroll-x.active'); w.scrollLeft = w.scrollWidth; }); await page.waitForTimeout(300);
+    check(`${t} swipe hint hides at the right end`, await page.locator('.swipe-hint').isHidden());
+  } else check(`${t} 32-col: swipe hint shown exactly when it overflows`, sw.hint === sw.overflow && sw.fade === sw.overflow, JSON.stringify(sw));
+
+  // Spiral centre spacing
+  await page.goto(BASE + '#/spiral'); await page.waitForSelector('.alt-spiral');
+  const sp = await page.evaluate(() => {
+    const els = [...document.querySelectorAll('.alt-spiral .alt-el')].map((g) => { const m = g.transform.baseVal.consolidate().matrix; return { x: m.e, y: m.f, r: +g.querySelector('circle').getAttribute('r') }; });
+    let min = 1e9; for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) min = Math.min(min, Math.hypot(els[i].x - els[j].x, els[i].y - els[j].y) - els[i].r - els[j].r);
+    return min;
+  });
+  check(`${t} spiral: gap between any two discs >= 6 units`, sp >= 6, `gap=${sp.toFixed(1)}`);
 
   // Sources
   await page.goto(BASE + '#/sources/nistasd'); await page.waitForSelector('.src-table');

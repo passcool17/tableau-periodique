@@ -14,6 +14,8 @@ export default {
     updated: 'New version loaded.',
     sourcesLink: 'Source',
   },
+  magnify: 'Finger on the table: a magnifier shows big cells. Lift to pick one.',
+  swipe: 'Swipe sideways to see all 32 columns.',
   home: {
     title: 'Why is the periodic table shaped like that?',
     lede: 'Because it is a map of electrons filling up orbitals. Five short steps, about five minutes.',

@@ -99,3 +99,16 @@ export function buildOrbital(l, P, res = 44, enclosed = 0.9) {
   }
   return { positions: P3, normals: N3, phase: new Float32Array(ph), count: ph.length, iso, half };
 }
+
+// Compact cache form: positions as int16 (1/16000), normals as int8, phase as int8.
+const POS_SCALE = 16000;
+export function packMesh(m) {
+  const positions = new Int16Array(m.positions.length), normals = new Int8Array(m.normals.length);
+  for (let i = 0; i < positions.length; i++) { positions[i] = Math.round(m.positions[i] * POS_SCALE); normals[i] = Math.round(m.normals[i] * 127); }
+  return { positions, normals, phase: Int8Array.from(m.phase), count: m.count };
+}
+export function unpackMesh(p) {
+  const positions = new Float32Array(p.positions.length), normals = new Float32Array(p.normals.length);
+  for (let i = 0; i < positions.length; i++) { positions[i] = p.positions[i] / POS_SCALE; normals[i] = p.normals[i] / 127; }
+  return { positions, normals, phase: Float32Array.from(p.phase), count: p.count };
+}

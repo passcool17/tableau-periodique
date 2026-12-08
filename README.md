@@ -1,6 +1,6 @@
 # Why the periodic table has its shape (tableau-periodique)
 
-**State: v0.1.0 PREVIEW, local only. Not published** (no GitHub Pages, no portal card) until Pascal sees v1.
+**State: v0.2.0, weak points fixed** (Pascal, Dec 7, 2026, 19:46: « Corrige d'abord les points faibles, publie après »). Publication on GitHub Pages follows in this step. English only; French waits.
 Go: Pascal, Dec 7, 2026, 11:28 + 11:31 (Toronto), relayed by Chef de cabinet. Audience: a 14-year-old.
 English first; French comes later from the same keys (`js/i18n/fr.js`).
 
@@ -41,6 +41,13 @@ python3 tools/build_nist.py   # regenerate js/data/nist.js from the NIST export
 | `tests/orbital-math.mjs`, `tests/e2e.mjs` | Checks; screenshots in `shots/` |
 | `research/` | The 3 X posts' images (not committed) and the NIST CSV copy |
 | `fonts/` | Bricolage Grotesque variable (SIL OFL, from Fontsource), self-hosted |
+
+## v0.2.0 changes
+- **Magnifier (touch)**: put a finger on a table (steps 3, 4, 5) and a loupe above the table shows the nearby elements at about 49 px (412 portrait) / 59 px (915 landscape); slide to choose, lift to pick. A line under the table explains it (touch screens only). Mouse and keyboard keep the cell buttons. In the 32-column scroller, a quick sideways swipe scrolls instead.
+- **32-column view**: scrolls sideways with a visible fade on the right edge and a yellow hint "Swipe sideways to see all 32 columns" below the table; the hint hides when the right end is reached. The 18- and 32-column tables share one spot, so switching does not move the page.
+- **Spiral centre**: each turn starts and ends on the noble-gas line; a bigger gap between turns. Smallest gap between any two discs: 48 units (was overlapping-looking at the centre).
+- **Spin arrows**: drawn as SVG shapes in the orbital boxes (no more ↑ ↓ text characters).
+- **4f surfaces**: every orbital mesh is cached (memory + IndexedDB, compact int16/int8 form, about 0.4 to 0.9 MB each); the seven f shapes are precomputed one by one while the browser is idle (not with Save-Data on). Cache key includes the app version.
 
 ## Next steps
 - Pascal's review of v1; then Testeur QA; then publish (GitHub Pages) + portal card.

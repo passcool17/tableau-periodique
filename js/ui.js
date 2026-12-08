@@ -41,6 +41,7 @@ const ICONS = {
   first: 'M17 6l-6 6 6 6M8 6v12',
   prev: 'M15 6l-6 6 6 6',
   reset: 'M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4',
+  swipe: 'M3 12h18M8 7l-5 5 5 5M16 7l5 5-5 5',
   ext: 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',
 };
 export function icon(name) {
@@ -49,3 +50,31 @@ export function icon(name) {
     h('path', { __svg: true, d: ICONS[name], fill: filled ? 'currentColor' : 'none', stroke: filled ? 'none' : 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
 }
 export const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Electrons in an orbital box, drawn as shapes: n = 0, 1 (spin up) or 2 (up + down).
+const NS = 'http://www.w3.org/2000/svg';
+function spinArrow(x, up) {
+  const p = document.createElementNS(NS, 'path');
+  p.setAttribute('d', up ? `M${x} 15.5V3.5M${x - 2.6} 6.4L${x} 3.4l2.6 3` : `M${x} 2.5v12M${x - 2.6} 11.6l2.6 3 2.6-3`);
+  return p;
+}
+export function spins(n) {
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 18 18');
+  svg.setAttribute('class', 'spins');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.8');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  if (n >= 1) svg.append(spinArrow(n === 2 ? 5.6 : 9, true));
+  if (n === 2) svg.append(spinArrow(12.4, false));
+  return svg;
+}
+export function paintBox(box, n) {
+  if (Number(box.dataset.n) === n) return;
+  box.dataset.n = n;
+  box.replaceChildren(...(n ? [spins(n)] : []));
+  box.classList.toggle('full', n === 2);
+}

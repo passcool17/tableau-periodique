@@ -1,9 +1,9 @@
 // Versioned service worker. Bump VERSION (and VERSION in js/app.js) at each release.
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 const CACHE = `tableau-periodique-${VERSION}`;
 const CORE = ['./', 'index.html', 'css/app.css', 'manifest.webmanifest', 'fonts/bricolage-grotesque-wght.woff2',
   'js/app.js', 'js/ui.js', 'js/table.js', 'js/spiral.js', 'js/aufbau.js', 'js/orbital.js', 'js/viewer.js',
-  'js/i18n/en.js', 'js/data/elements.js', 'js/data/nist.js', 'js/data/sources.js',
+  'js/magnifier.js', 'js/i18n/en.js', 'js/data/elements.js', 'js/data/nist.js', 'js/data/sources.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

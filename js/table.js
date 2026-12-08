@@ -2,8 +2,9 @@
 import { h, S } from './ui.js';
 import { SYMBOLS } from './data/elements.js';
 import { position, blockOf, ELEMENT_COUNT } from './aufbau.js';
+import { attachMagnifier } from './magnifier.js';
 
-export function createTable({ wide = false, mini = false, onPick, label } = {}) {
+export function createTable({ wide = false, mini = false, onPick, label, magnify } = {}) {
   const grid = h('div', { class: `ptable${mini ? ' mini' : ''}`, role: 'group', 'aria-label': label || S.home.tableLabel });
   const cells = [];
   for (let z = 1; z <= ELEMENT_COUNT; z++) {
@@ -29,5 +30,12 @@ export function createTable({ wide = false, mini = false, onPick, label } = {}) 
     cells,
   };
   api.setWide(wide);
+  if (!mini) {
+    // Touch: the loupe picks on release. Mouse and keyboard: the cell buttons.
+    const m = attachMagnifier(tableEl(grid), { onPick, label: magnify });
+    api.hint = m.hint;
+    api.destroy = m.destroy;
+  }
   return api;
 }
+const tableEl = (grid) => ({ el: grid, get cells() { return [...grid.children]; } });

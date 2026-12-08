@@ -1,4 +1,4 @@
-import { h, S, fmt, rich, para, cites, icon, reduceMotion } from './ui.js';
+import { h, S, fmt, rich, para, cites, icon, reduceMotion, paintBox } from './ui.js';
 import { SYMBOLS } from './data/elements.js';
 import { SOURCES } from './data/sources.js';
 import { createTable } from './table.js';
@@ -7,7 +7,7 @@ import {
   ORDER, CAP, ORBITALS, ELEMENT_COUNT, idealConfig, realConfig, sameConfig, lastSub, blockOf, periodOf, boxes, configText, sup,
 } from './aufbau.js';
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 const view = document.getElementById('view');
 const crumb = document.getElementById('crumb');
 const homeLink = document.getElementById('home-link');
@@ -15,6 +15,7 @@ const status = document.getElementById('status');
 const STEPS = S.steps;
 const store = { get: (k) => { try { return localStorage.getItem(`tp.${k}`); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(`tp.${k}`, v); } catch { /* private mode */ } } };
 let cleanup = [];
+const track = (tb) => { if (tb.destroy) cleanup.push(tb.destroy); return tb; };
 
 document.title = S.app.name;
 homeLink.setAttribute('aria-label', S.app.back);
@@ -77,7 +78,7 @@ async function renderOrbitals(i) {
   const reset = h('button', { class: 'icon-btn', type: 'button', 'aria-label': s.reset }, icon('reset'));
   const stage = h('div', { class: 'orb-stage' }, canvas, reset);
   stepFrame(i, h('div', { class: 'orb' }, stage, lTabs, mTabs, info, note));
-  const [{ SETS, buildOrbital, N_OF }, { createViewer }] = await Promise.all([import('./orbital.js'), import('./viewer.js')]);
+  const [{ SETS, buildOrbital, N_OF, packMesh, unpackMesh }, { createViewer }] = await Promise.all([import('./orbital.js'), import('./viewer.js')]);
   if (!canvas.isConnected) return; // user left while loading
   const css = getComputedStyle(document.documentElement);
   let viewer = null;
@@ -94,9 +95,12 @@ async function renderOrbitals(i) {
     mTabs.replaceChildren(...SETS[l].map((o, k) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(k === idx), onclick: () => choose(l, k) }, orbName(o.id))));
     const o = SETS[l][idx];
     const key = o.id;
-    if (!meshCache.has(key)) meshCache.set(key, buildOrbital(l, o.P, 40));
-    viewer?.setMesh(meshCache.get(key));
+    const token = ++chooseSeq;
+    const cached = meshCache.get(key);
+    const showMesh = (mesh) => { if (token === chooseSeq && canvas.isConnected) viewer?.setMesh(mesh); };
     info.replaceChildren(h('strong', { text: `${N_OF[l]}${l} · ${s.shape[l]}` }), ' — ', l === 's' ? s.countOne : fmt(s.count, { n: ORBITALS[l], l }));
+    if (cached) showMesh(cached);
+    else loadMesh(l, o, buildOrbital, packMesh, unpackMesh).then((mesh) => { meshCache.set(key, mesh); showMesh(mesh); idlePrecompute(SETS, buildOrbital, packMesh); });
     note.replaceChildren(fmt(s.note, { n: N_OF[l], l }), ' ', cites(['libre66', 'orbitron']));
   };
   for (const l of 'spdf') lTabs.append(h('button', { type: 'button', class: `seg-btn b-${l}`, 'data-l': l, onclick: () => choose(l) }, l));
@@ -118,7 +122,7 @@ function renderTwo(i) {
   const replay = h('button', { type: 'button', class: 'btn ghost small-btn' }, icon('reset'), w.replay);
   stepFrame(i, h('div', { class: 'cap', role: 'img', 'aria-label': w.label }, rows.map((r) => r.el), replay));
   let timer = 0;
-  const paint = (r, e) => boxes(r.l, e).forEach((k, j) => { r.bx[j].textContent = k === 2 ? '↑↓' : k === 1 ? '↑' : ''; r.bx[j].classList.toggle('full', k === 2); });
+  const paint = (r, e) => boxes(r.l, e).forEach((k, j) => paintBox(r.bx[j], k));
   const run = () => {
     clearInterval(timer);
     if (reduceMotion()) { rows.forEach((r) => paint(r, CAP[r.l])); return; }
@@ -136,7 +140,7 @@ function renderTwo(i) {
 function renderOrder(i) {
   const P = STEPS[i].player;
   let z = Number(store.get('z')) || 1, timer = 0;
-  const table = createTable({ onPick: (n) => { stop(); set(n); } });
+  const table = track(createTable({ onPick: (n) => { stop(); set(n); }, magnify: S.magnify }));
   const card = h('div', { class: 'el-card', 'aria-live': 'polite' });
   const ladder = h('div', { class: 'ladder', role: 'img', 'aria-label': P.ladder });
   const groups = ORDER.map((sub) => {
@@ -150,7 +154,7 @@ function renderOrder(i) {
   const prevBtn = h('button', { type: 'button', class: 'btn ghost round', 'aria-label': P.prev }, icon('prev'));
   const nextBtn = h('button', { type: 'button', class: 'btn ghost round', 'aria-label': P.next }, icon('next'));
   const controls = h('div', { class: 'player' }, prevBtn, playBtn, nextBtn, slider);
-  stepFrame(i, h('div', { class: 'order' }, table.el, controls, card, ladder));
+  stepFrame(i, h('div', { class: 'order' }, table.el, table.hint, controls, card, ladder));
 
   function set(n) {
     z = Math.max(1, Math.min(ELEMENT_COUNT, n));
@@ -161,7 +165,7 @@ function renderOrder(i) {
     const byKey = Object.fromEntries(ideal.map((x) => [x.key, x.e]));
     groups.forEach((g) => {
       const e = byKey[g.sub.key] || 0;
-      boxes(g.sub.l, e).forEach((k, j) => { g.bx[j].textContent = k === 2 ? '↑↓' : k === 1 ? '↑' : ''; g.bx[j].classList.toggle('full', k === 2); });
+      boxes(g.sub.l, e).forEach((k, j) => paintBox(g.bx[j], k));
       g.el.classList.toggle('reached', e > 0);
       g.el.classList.toggle('cur', g.sub.key === last.key);
     });
@@ -193,7 +197,7 @@ function renderOrder(i) {
 // ---------- Step 4: blocks ----------
 function renderBlocks(i) {
   const s = STEPS[i];
-  const table = createTable({ onPick: (n) => choose(blockOf(n)) });
+  const table = track(createTable({ onPick: (n) => choose(blockOf(n)), magnify: S.magnify }));
   table.filled(ELEMENT_COUNT);
   const chips = h('div', { class: 'seg', role: 'group', 'aria-label': s.pick });
   const formula = h('div', { class: 'formula', 'aria-live': 'polite' });
@@ -209,25 +213,46 @@ function renderBlocks(i) {
     chips.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.b === b)));
     const o = ORBITALS[b];
     formula.replaceChildren(
-      h('span', { class: `boxes big b-${b}` }, Array.from({ length: o }, () => h('span', { class: 'box full', text: '↑↓' }))),
+      h('span', { class: `boxes big b-${b}` }, Array.from({ length: o }, () => { const bx = h('span', { class: 'box' }); paintBox(bx, 2); return bx; })),
       h('p', { class: 'formula-text' }, fmt(o === 1 ? s.formula : s.formulaPlural, { b: S.home.legend[b], o, w: CAP[b] })));
   }
   for (const b of 'spdf') chips.append(h('button', { type: 'button', class: `seg-btn b-${b}`, 'data-b': b, onclick: () => choose(b) }, b));
-  stepFrame(i, h('div', { class: 'blocks' }, table.el, chips, formula, h('h2', { class: 'h3', text: s.periodsTitle }), periods));
+  stepFrame(i, h('div', { class: 'blocks' }, table.el, table.hint, chips, formula, h('h2', { class: 'h3', text: s.periodsTitle }), periods));
   choose('p');
 }
 
 // ---------- Step 5: long form ----------
 function renderShape(i) {
   const s = STEPS[i];
-  const table = createTable({});
+  const table = track(createTable({ magnify: S.magnify }));
   table.filled(ELEMENT_COUNT);
-  const wrap = h('div', { class: 'scroll-x', tabindex: '0', role: 'region', 'aria-label': S.home.tableLabel }, table.el);
+  const table32 = track(createTable({ magnify: S.magnify }));
+  table32.filled(ELEMENT_COUNT); table32.setWide(true);
+  const wrapA = h('div', { class: 'scroll-x fit-x', tabindex: '0', role: 'region', 'aria-label': `${S.home.tableLabel}: ${s.toggle18}` }, table.el, table.hint);
+  const wrapB = h('div', { class: 'scroll-x fit-x', tabindex: '0', role: 'region', 'aria-label': `${S.home.tableLabel}: ${s.toggle32}` }, table32.el, table32.hint);
+  const swipe = h('p', { class: 'swipe-hint' }, icon('swipe'), h('span', { text: S.swipe }));
+  const stage = h('div', { class: 'shape-stage' }, wrapA, wrapB);
+  const hints = h('div', { class: 'shape-hints' }, swipe);
   const b18 = h('button', { type: 'button', class: 'seg-btn', 'aria-pressed': 'true' }, s.toggle18);
   const b32 = h('button', { type: 'button', class: 'seg-btn', 'aria-pressed': 'false' }, s.toggle32);
-  const set = (w) => { table.setWide(w); table.block(w ? 'f' : ''); wrap.classList.toggle('is-wide', w); b18.setAttribute('aria-pressed', String(!w)); b32.setAttribute('aria-pressed', String(w)); };
+  const updateSwipe = () => {
+    const on = wrapB.classList.contains('active') && wrapB.scrollWidth > wrapB.clientWidth + 2 && wrapB.scrollLeft < wrapB.scrollWidth - wrapB.clientWidth - 4;
+    swipe.hidden = !on;
+    wrapB.classList.toggle('more-right', on);
+  };
+  wrapB.addEventListener('scroll', updateSwipe, { passive: true });
+  addEventListener('resize', updateSwipe);
+  cleanup.push(() => removeEventListener('resize', updateSwipe));
+  const set = (w) => {
+    table.block(''); table32.block(w ? 'f' : '');
+    wrapA.classList.toggle('active', !w); wrapB.classList.toggle('active', w);
+    wrapA.setAttribute('aria-hidden', String(w)); wrapB.setAttribute('aria-hidden', String(!w));
+    b18.setAttribute('aria-pressed', String(!w)); b32.setAttribute('aria-pressed', String(w));
+    requestAnimationFrame(updateSwipe);
+  };
   b18.addEventListener('click', () => set(false)); b32.addEventListener('click', () => set(true));
-  stepFrame(i, h('div', { class: 'shape' }, h('div', { class: 'seg' }, b18, b32), wrap, h('p', { class: 'done' }, rich(s.done))));
+  set(false);
+  stepFrame(i, h('div', { class: 'shape' }, h('div', { class: 'seg' }, b18, b32), stage, hints, h('p', { class: 'done' }, rich(s.done))));
 }
 
 // ---------- Spiral / wave ----------
@@ -306,4 +331,56 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   let toastTimer = 0;
   new MutationObserver(() => { clearTimeout(toastTimer); if (status.textContent) toastTimer = setTimeout(() => { status.textContent = ''; }, 4000); }).observe(status, { childList: true, characterData: true, subtree: true });
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) status.textContent = S.app.updated; });
+}
+
+// ---------- Orbital mesh cache ----------
+// Memory for the session, IndexedDB across visits (compact int16/int8 form, ~0.4 MB per orbital).
+// The seven f shapes (the slowest) are computed one by one while the browser is idle.
+let chooseSeq = 0;
+const DB_NAME = 'tableau-periodique-orbitals', DB_STORE = 'meshes';
+function idb() {
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore(DB_STORE);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch { resolve(null); }
+  });
+}
+async function idbGet(key) {
+  const db = await idb(); if (!db) return null;
+  return new Promise((res) => { try { const r = db.transaction(DB_STORE).objectStore(DB_STORE).get(key); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); } catch { res(null); } });
+}
+async function idbPut(key, val) {
+  const db = await idb(); if (!db) return;
+  try { db.transaction(DB_STORE, 'readwrite').objectStore(DB_STORE).put(val, key); } catch { /* quota */ }
+}
+async function loadMesh(l, o, buildOrbital, packMesh, unpackMesh) {
+  const packed = await idbGet(`${VERSION}:${o.id}:40`);
+  if (packed) return unpackMesh(packed);
+  const mesh = buildOrbital(l, o.P, 40);
+  idbPut(`${VERSION}:${o.id}:40`, packMesh(mesh));
+  return mesh;
+}
+let precomputing = false;
+function idlePrecompute(SETS, buildOrbital, packMesh) {
+  if (precomputing) return; precomputing = true;
+  if (navigator.connection?.saveData) return;
+  const jobs = [];
+  for (const o of SETS.f) jobs.push(['f', o]); // the slow ones (7 shapes); s, p and d build fast enough on demand
+  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 300));
+  const run = async () => {
+    if (document.hidden) return idle(run, { timeout: 10000 });
+    const job = jobs.shift();
+    if (!job) return;
+    const [l, o] = job;
+    if (!meshCache.has(o.id)) {
+      const key = `${VERSION}:${o.id}:40`;
+      const packed = await idbGet(key);
+      if (packed) { /* stored already */ } else idbPut(key, packMesh(buildOrbital(l, o.P, 40)));
+    }
+    idle(run, { timeout: 3000 });
+  };
+  idle(run, { timeout: 3000 });
 }
