@@ -1,0 +1,147 @@
+// All user-facing text, English. A French file (fr.js) will copy these keys exactly.
+// Citations: src lists ids from js/data/sources.js. **text** = bold.
+export default {
+  lang: 'en',
+  app: {
+    name: 'Why the table has its shape',
+    short: 'Table shape',
+    back: 'Home',
+    stepOf: 'Step {n} of {total}',
+    prev: 'Back',
+    next: 'Next',
+    finish: 'Back to home',
+    offlineReady: 'Ready to work offline.',
+    updated: 'New version loaded.',
+    sourcesLink: 'Source',
+  },
+  home: {
+    title: 'Why is the periodic table shaped like that?',
+    lede: 'Because it is a map of electrons filling up orbitals. Five short steps, about five minutes.',
+    start: 'Start step 1',
+    resume: 'Continue step {n}',
+    stepsTitle: 'The five steps',
+    extrasTitle: 'More',
+    tableLabel: 'The periodic table, coloured by block',
+    legend: { s: 's block', p: 'p block', d: 'd block', f: 'f block' },
+  },
+  steps: [
+    {
+      id: 'orbitals',
+      title: 'Electrons live in orbitals',
+      short: 'The four shapes: s, p, d, f',
+      key: 'An electron is not a little planet. It spreads out in a 3D cloud called an orbital.',
+      body: [
+        { t: 'Quantum physics (Schrödinger’s equation, 1926) gives the real shapes of these clouds. Turn them with your finger.', src: ['libre66', 'orbitron'] },
+        { t: 'There are four kinds. **s** is a sphere. **p** is a dumbbell. **d** is mostly a four-leaf clover. **f** is more complex.', src: ['libre66', 'orbitron'] },
+        { t: 'The two colours are the two signs (+ and −) of the electron wave. They are not electric charges.', src: ['librephase'] },
+      ],
+    },
+    {
+      id: 'two',
+      title: 'Two electrons per orbital',
+      short: '1, 3, 5 and 7 orbitals',
+      key: 'Each orbital holds two electrons at most, one “spin up” and one “spin down”.',
+      body: [
+        { t: 'This is the Pauli exclusion principle. We draw each orbital as a box and each electron as an arrow.', src: ['libre68'] },
+        { t: 'An s set has **1** orbital, p has **3**, d has **5**, f has **7**. Double them: **2, 6, 10, 14** electrons.', src: ['libre66', 'libre68'] },
+        { t: 'Remember those four numbers. They are the widths of the table’s blocks.', src: ['libre69'] },
+      ],
+      widget: { label: 'Orbital boxes for s, p, d and f, filled with electrons', replay: 'Fill again', orbitals: '{o} × 2 = {w}' },
+    },
+    {
+      id: 'order',
+      title: 'Filling up, one electron at a time',
+      short: 'The filling order (aufbau)',
+      key: 'Each new element has one more electron. It goes into the lowest-energy free spot.',
+      body: [
+        { t: 'This is the **aufbau** principle (German for “building up”). The order is 1s 2s 2p 3s 3p 4s 3d 4p 5s 4d 5p 6s 4f 5d 6p 7s 5f 6d 7p.', src: ['libre68', 'libremad'] },
+        { t: 'Shortcut (Madelung rule): fill by n + l, lowest first; on a tie, lower n first. That is why 4s comes before 3d.', src: ['libremad'] },
+        { t: 'Inside a set, electrons take empty boxes first, then pair up (Hund’s rule).', src: ['libre68'] },
+        { t: 'Real atoms bend the rule 20 times up to element 103, for example chromium (Cr) and copper (Cu). When that happens, the app shows the measured configuration from NIST.', src: ['nistasd'] },
+      ],
+      player: {
+        play: 'Play', pause: 'Pause', prev: 'Previous element', next: 'Next element', slider: 'Element number',
+        lastWent: 'Last electron: {sub}', block: '{b} block', rule: 'By the filling rule',
+        real: 'Measured (NIST)', realSame: 'Measured (NIST): same as the rule.',
+        realDiff: 'Real atom differs. Measured (NIST): {cfg}',
+        predicted: 'Not measured yet: too short-lived. Shown with the filling rule.',
+        ladder: 'Orbital boxes, in filling order',
+        period: 'Row {p}',
+      },
+    },
+    {
+      id: 'blocks',
+      title: 'Blocks: the widths explained',
+      short: '2, 6, 10 and 14 columns',
+      key: 'The block of an element says which kind of orbital got its last electron.',
+      body: [
+        { t: 'Each row is one round of filling. It ends when a p set is full, at a noble gas (He, Ne, Ar…).', src: ['libre69'] },
+        { t: 'So the block widths are just the orbital counts times two.', src: ['libre69', 'libre66'] },
+        { t: 'Rows get longer because new kinds of orbitals join in: rows of **2, 8, 8, 18, 18, 32, 32** elements.', src: ['libre69'] },
+      ],
+      pick: 'Tap a block',
+      formula: '{b}: {o} orbital × 2 electrons = {w} columns',
+      formulaPlural: '{b}: {o} orbitals × 2 electrons = {w} columns',
+      periodsTitle: 'Row lengths',
+      periodSum: 'Row {p}: {parts} = {total}',
+    },
+    {
+      id: 'shape',
+      title: 'Why the f block sits below',
+      short: 'The 32-column table',
+      key: 'With the f block inside, the table is 32 columns wide. Too wide for a page, so it is cut out and placed below.',
+      body: [
+        { t: 'Switch to the long form to see the f block back in its place. Nothing else moves.', src: ['iupacpt'] },
+        { t: 'IUPAC numbers the columns (groups) 1 to 18 and does not require one form: 18 or 32 columns are both fine.', src: ['iupacpt'] },
+        { t: 'Tables disagree on group 3 (La and Ac, or Lu and Lr). This app follows the filling order, which puts Lu and Lr there. An IUPAC task group suggested this as a possible compromise in 2021; IUPAC has made no final ruling.', src: ['scerri', 'iupacpt'] },
+      ],
+      toggle18: '18 columns',
+      toggle32: '32 columns (long form)',
+      done: 'That’s the whole secret: the table is a map of orbitals filling up.',
+    },
+  ],
+  extras: {
+    spiral: { title: 'Spiral and wave views', short: 'Alternative pictures, not the standard model' },
+    sources: { title: 'Sources', short: 'Where every fact comes from' },
+  },
+  orbital: {
+    label: '3D orbital viewer. Drag to turn.',
+    pick: 'Choose an orbital',
+    count: '{n} orbitals in a {l} set',
+    countOne: '1 orbital in an s set',
+    shape: { s: 'Sphere', p: 'Dumbbell', d: 'Cloverleaf', f: 'Complex shape' },
+    note: 'Surface that holds about 90% of the electron’s chance of being found (hydrogen-like {n}{l}). Shown at the same size; real f orbitals are much bigger than 1s.',
+    noWebgl: '3D is not available on this device.',
+    reset: 'Reset view',
+  },
+  spiral: {
+    title: 'Spiral and wave views',
+    warning: 'Alternative representation, not mainstream science. Chemists explain the table with orbitals (steps 1 to 5). These pictures are just other ways to draw the same order.',
+    intro: 'People have drawn the table as a spiral since the 1930s (Clark 1933 and LIFE magazine 1949, Benfey 1964). Two replies to the post that inspired this app showed a spiral and a “wave of the elements”.',
+    introSrc: ['stewart', 'benfey', 'xjames', 'xdon'],
+    spiralTab: 'Spiral',
+    waveTab: 'Wave',
+    spiralHow: 'One turn per row. Every row ends on the same line, so the noble gases line up.',
+    waveHow: 'One wave per row. Longer rows make longer waves.',
+    russell: 'The “wave” in the reply comes from Walter Russell’s book The Universal One (1926). It adds elements nobody has found and is not accepted science.',
+    russellSrc: ['russell', 'xjames'],
+    tapHint: 'Tap an element.',
+    label: 'Elements on a spiral, one turn per row',
+    waveLabel: 'Elements on a wave, one wave per row',
+  },
+  sources: {
+    title: 'Sources',
+    intro: 'Every explanation links here. Dates read: 7 Dec 2026.',
+    cols: { n: '#', title: 'Title', org: 'Organisation', year: 'Year', link: 'Link' },
+    open: 'Open',
+    usedIn: 'Used in',
+  },
+  blocks: { s: 's', p: 'p', d: 'd', f: 'f' },
+  names: ('Hydrogen Helium Lithium Beryllium Boron Carbon Nitrogen Oxygen Fluorine Neon Sodium Magnesium Aluminium Silicon Phosphorus Sulfur Chlorine Argon ' +
+    'Potassium Calcium Scandium Titanium Vanadium Chromium Manganese Iron Cobalt Nickel Copper Zinc Gallium Germanium Arsenic Selenium Bromine Krypton ' +
+    'Rubidium Strontium Yttrium Zirconium Niobium Molybdenum Technetium Ruthenium Rhodium Palladium Silver Cadmium Indium Tin Antimony Tellurium Iodine Xenon ' +
+    'Caesium Barium Lanthanum Cerium Praseodymium Neodymium Promethium Samarium Europium Gadolinium Terbium Dysprosium Holmium Erbium Thulium Ytterbium Lutetium ' +
+    'Hafnium Tantalum Tungsten Rhenium Osmium Iridium Platinum Gold Mercury Thallium Lead Bismuth Polonium Astatine Radon ' +
+    'Francium Radium Actinium Thorium Protactinium Uranium Neptunium Plutonium Americium Curium Berkelium Californium Einsteinium Fermium Mendelevium Nobelium Lawrencium ' +
+    'Rutherfordium Dubnium Seaborgium Bohrium Hassium Meitnerium Darmstadtium Roentgenium Copernicium Nihonium Flerovium Moscovium Livermorium Tennessine Oganesson').split(' '),
+};
