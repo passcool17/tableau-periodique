@@ -1,4 +1,4 @@
-import { h, S, fmt, rich, para, cites, icon, reduceMotion, paintBox } from './ui.js';
+import { h, S, LANG, setLang, fmt, rich, para, cites, icon, reduceMotion, paintBox } from './ui.js';
 import { SYMBOLS } from './data/elements.js';
 import { SOURCES } from './data/sources.js';
 import { createTable } from './table.js';
@@ -7,19 +7,46 @@ import {
   ORDER, CAP, ORBITALS, ELEMENT_COUNT, idealConfig, realConfig, sameConfig, lastSub, blockOf, periodOf, boxes, configText, sup,
 } from './aufbau.js';
 
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 const view = document.getElementById('view');
 const crumb = document.getElementById('crumb');
 const homeLink = document.getElementById('home-link');
 const status = document.getElementById('status');
-const STEPS = S.steps;
+const STEPS = new Proxy([], { get: (_, k) => Reflect.get(S.steps, k), has: (_, k) => k in S.steps, ownKeys: () => Reflect.ownKeys(S.steps), getOwnPropertyDescriptor: (_, k) => Reflect.getOwnPropertyDescriptor(S.steps, k) }); // always the current language
 const store = { get: (k) => { try { return localStorage.getItem(`tp.${k}`); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(`tp.${k}`, v); } catch { /* private mode */ } } };
 let cleanup = [];
 const track = (tb) => { if (tb.destroy) cleanup.push(tb.destroy); return tb; };
 
-document.title = S.app.name;
-homeLink.setAttribute('aria-label', S.app.back);
 homeLink.append(icon('back'));
+
+// ---------- Language toggle (FR | EN) in the top bar ----------
+const skip = document.querySelector('.skip');
+const langBox = h('div', { class: 'lang', role: 'group' }, ['fr', 'en'].map((l) => h('button', {
+  type: 'button', class: 'lang-btn', 'data-lang': l, lang: l, onclick: () => switchLang(l),
+}, l.toUpperCase())));
+document.querySelector('.bar').append(langBox);
+function applyLangMeta() {
+  document.documentElement.lang = S.htmlLang;
+  document.title = S.app.name;
+  document.querySelector('meta[name="description"]')?.setAttribute('content', S.ui.description);
+  skip.textContent = S.ui.skip;
+  homeLink.setAttribute('aria-label', S.app.back);
+  langBox.setAttribute('aria-label', S.ui.langGroup);
+  langBox.querySelectorAll('.lang-btn').forEach((b) => {
+    const l = b.dataset.lang;
+    b.setAttribute('aria-pressed', String(l === LANG));
+    b.setAttribute('aria-label', l === 'fr' ? S.ui.toFr : S.ui.toEn);
+  });
+}
+function switchLang(l) {
+  if (l === LANG) return;
+  setLang(l);
+  applyLangMeta();
+  const y = window.scrollY;
+  route();
+  window.scrollTo(0, y);
+}
+applyLangMeta();
 
 // ---------- Home ----------
 function renderHome() {
@@ -78,7 +105,7 @@ async function renderOrbitals(i) {
   const reset = h('button', { class: 'icon-btn', type: 'button', 'aria-label': s.reset }, icon('reset'));
   const stage = h('div', { class: 'orb-stage' }, canvas, reset);
   stepFrame(i, h('div', { class: 'orb' }, stage, lTabs, mTabs, info, note));
-  const [{ SETS, buildOrbital, N_OF, packMesh, unpackMesh }, { createViewer }] = await Promise.all([import('./orbital.js'), import('./viewer.js')]);
+  const [{ SETS, N_OF }, { createViewer }] = await Promise.all([import('./orbital.js'), import('./viewer.js')]);
   if (!canvas.isConnected) return; // user left while loading
   const css = getComputedStyle(document.documentElement);
   let viewer = null;
@@ -100,7 +127,7 @@ async function renderOrbitals(i) {
     const showMesh = (mesh) => { if (token === chooseSeq && canvas.isConnected) viewer?.setMesh(mesh); };
     info.replaceChildren(h('strong', { text: `${N_OF[l]}${l} · ${s.shape[l]}` }), ' — ', l === 's' ? s.countOne : fmt(s.count, { n: ORBITALS[l], l }));
     if (cached) showMesh(cached);
-    else loadMesh(l, o, buildOrbital, packMesh, unpackMesh).then((mesh) => { meshCache.set(key, mesh); showMesh(mesh); idlePrecompute(SETS, buildOrbital, packMesh); });
+    else loadMesh(l, o).then((mesh) => { meshCache.set(key, mesh); showMesh(mesh); idlePrecompute(SETS); });
     note.replaceChildren(fmt(s.note, { n: N_OF[l], l }), ' ', cites(['libre66', 'orbitron']));
   };
   for (const l of 'spdf') lTabs.append(h('button', { type: 'button', class: `seg-btn b-${l}`, 'data-l': l, onclick: () => choose(l) }, l));
@@ -329,7 +356,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   }).catch((e) => console.warn('SW', e));
   const hadController = !!navigator.serviceWorker.controller;
   let toastTimer = 0;
-  new MutationObserver(() => { clearTimeout(toastTimer); if (status.textContent) toastTimer = setTimeout(() => { status.textContent = ''; }, 4000); }).observe(status, { childList: true, characterData: true, subtree: true });
+  new MutationObserver(() => { clearTimeout(toastTimer); if (status.textContent) toastTimer = setTimeout(() => { status.textContent = ''; }, 1800); }).observe(status, { childList: true, characterData: true, subtree: true });
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) status.textContent = S.app.updated; });
 }
 
@@ -356,31 +383,35 @@ async function idbPut(key, val) {
   const db = await idb(); if (!db) return;
   try { db.transaction(DB_STORE, 'readwrite').objectStore(DB_STORE).put(val, key); } catch { /* quota */ }
 }
-async function loadMesh(l, o, buildOrbital, packMesh, unpackMesh) {
-  const packed = await idbGet(`${VERSION}:${o.id}:40`);
-  if (packed) return unpackMesh(packed);
-  const mesh = buildOrbital(l, o.P, 40);
-  idbPut(`${VERSION}:${o.id}:40`, packMesh(mesh));
-  return mesh;
+async function loadMesh(l, o) {
+  const key = `${VERSION}:${o.id}:40`;
+  const packed = await idbGet(key);
+  if (packed) return (await orbitalMod()).unpackMesh(packed);
+  let pending = building.get(key);
+  if (!pending) {
+    pending = orbitalMod().then(async (m) => { const mesh = await m.buildOrbitalChunked(l, o.P, 40); idbPut(key, m.packMesh(mesh)); return mesh; })
+      .finally(() => building.delete(key));
+    building.set(key, pending); // set before any await: a precompute and a user tap share one build
+  }
+  return pending;
 }
+let orbitalPromise = null;
+const orbitalMod = () => (orbitalPromise ||= import('./orbital.js'));
+const building = new Map(); // key -> promise, so a precompute and a user tap never build the same shape twice
 let precomputing = false;
-function idlePrecompute(SETS, buildOrbital, packMesh) {
+function idlePrecompute(SETS) {
   if (precomputing) return; precomputing = true;
   if (navigator.connection?.saveData) return;
   const jobs = [];
   for (const o of SETS.f) jobs.push(['f', o]); // the slow ones (7 shapes); s, p and d build fast enough on demand
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 300));
   const run = async () => {
-    if (document.hidden) return idle(run, { timeout: 10000 });
+    if (document.hidden) return idle(run);
     const job = jobs.shift();
     if (!job) return;
     const [l, o] = job;
-    if (!meshCache.has(o.id)) {
-      const key = `${VERSION}:${o.id}:40`;
-      const packed = await idbGet(key);
-      if (packed) { /* stored already */ } else idbPut(key, packMesh(buildOrbital(l, o.P, 40)));
-    }
-    idle(run, { timeout: 3000 });
+    if (!meshCache.has(o.id)) meshCache.set(o.id, await loadMesh(l, o));
+    idle(run);
   };
-  idle(run, { timeout: 3000 });
+  idle(run);
 }

@@ -1,5 +1,26 @@
 // DOM helpers and text helpers. No innerHTML with content.
-import S from './i18n/en.js';
+import EN from './i18n/en.js';
+import FR from './i18n/fr.js';
+
+// Language: ?lang=fr|en (then remembered) > saved choice (localStorage tp.lang) > browser language (fr* -> French) > English.
+export const DICTS = { en: EN, fr: FR };
+const LANG_KEY = 'tp.lang';
+function detectLang() {
+  const q = new URLSearchParams(location.search).get('lang');
+  if (q === 'fr' || q === 'en') { try { localStorage.setItem(LANG_KEY, q); } catch { /* private mode */ } return q; }
+  try { const saved = localStorage.getItem(LANG_KEY); if (saved === 'fr' || saved === 'en') return saved; } catch { /* private mode */ }
+  const langs = navigator.languages?.length ? navigator.languages : [navigator.language || 'en'];
+  return String(langs[0]).toLowerCase().startsWith('fr') ? 'fr' : 'en';
+}
+export let LANG = detectLang();
+let S = DICTS[LANG];
+export function setLang(lang) {
+  LANG = lang === 'fr' ? 'fr' : 'en';
+  S = DICTS[LANG];
+  try { localStorage.setItem(LANG_KEY, LANG); } catch { /* private mode */ }
+  const url = new URL(location.href);
+  if (url.searchParams.has('lang')) { url.searchParams.set('lang', LANG); history.replaceState(history.state, '', url); }
+}
 import { SOURCE_INDEX } from './data/sources.js';
 
 export { S };

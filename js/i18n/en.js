@@ -2,6 +2,15 @@
 // Citations: src lists ids from js/data/sources.js. **text** = bold.
 export default {
   lang: 'en',
+  htmlLang: 'en',
+  ui: {
+    skip: 'Skip to content',
+    noscript: 'This app needs JavaScript.',
+    langGroup: 'Language',
+    toFr: 'Passer en français',
+    toEn: 'Switch to English',
+    description: 'An interactive periodic table that shows why it has its shape: electrons filling s, p, d and f orbitals.',
+  },
   app: {
     name: 'Why the table has its shape',
     short: 'Table shape',
@@ -10,7 +19,7 @@ export default {
     prev: 'Back',
     next: 'Next',
     finish: 'Back to home',
-    offlineReady: 'Ready to work offline.',
+    offlineReady: 'Offline ready',
     updated: 'New version loaded.',
     sourcesLink: 'Source',
   },

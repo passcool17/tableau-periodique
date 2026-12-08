@@ -32,7 +32,7 @@ const LQ = { s: 0, p: 1, d: 2, f: 3 };
 // Tetrahedra of a cube (corner bits x=1, y=2, z=4), sharing the 0-7 diagonal.
 const TETS = [[0, 1, 3, 7], [0, 3, 2, 7], [0, 2, 6, 7], [0, 6, 4, 7], [0, 4, 5, 7], [0, 5, 1, 7]];
 
-export function buildOrbital(l, P, res = 44, enclosed = 0.9) {
+export function* buildOrbitalSteps(l, P, res = 44, enclosed = 0.9) {
   const n = N_OF[l];
   const k = 2 * LQ[l] + 3, theta = n / 2; // radial density r^(2l+2) e^(-2r/n): gamma(k, theta)
   const half = theta * (k + 4.5 * Math.sqrt(k));
@@ -40,10 +40,10 @@ export function buildOrbital(l, P, res = 44, enclosed = 0.9) {
   const f = (x, y, z) => P(x, y, z) * Math.exp(-Math.hypot(x, y, z) / n);
   const v = new Float32Array(N * N * N);
   const dens = new Float32Array(N * N * N);
-  for (let i = 0, q = 0; i < N; i++) for (let j = 0; j < N; j++) for (let m = 0; m < N; m++, q++) {
+  for (let i = 0, q = 0; i < N; i++) { for (let j = 0; j < N; j++) for (let m = 0; m < N; m++, q++) {
     const val = f(-half + i * step, -half + j * step, -half + m * step);
     v[q] = val; dens[q] = val * val;
-  }
+  } yield; }
   // Iso level enclosing `enclosed` of the total probability.
   const sorted = dens.slice().sort();
   let total = 0; for (let q = 0; q < sorted.length; q++) total += sorted[q];
@@ -66,7 +66,7 @@ export function buildOrbital(l, P, res = 44, enclosed = 0.9) {
       const g = grad(x, y, z); const gl = Math.hypot(g[0], g[1], g[2]) || 1;
       pos.push(x, y, z); nor.push(-sign * g[0] / gl, -sign * g[1] / gl, -sign * g[2] / gl); ph.push(sign);
     };
-    for (let i = 0; i < res; i++) for (let j = 0; j < res; j++) for (let m = 0; m < res; m++) {
+    for (let i = 0; i < res; i++) { yield; for (let j = 0; j < res; j++) for (let m = 0; m < res; m++) {
       let inside = 0;
       for (let c = 0; c < 8; c++) {
         const di = c & 1, dj = (c >> 1) & 1, dm = (c >> 2) & 1;
@@ -87,7 +87,7 @@ export function buildOrbital(l, P, res = 44, enclosed = 0.9) {
           emit(a, c); emit(b, d); emit(b, c);
         }
       }
-    }
+    } }
   }
   // Normalise to the unit sphere; swap so chemistry z (up) is screen y.
   let rmax = 0;
@@ -98,6 +98,25 @@ export function buildOrbital(l, P, res = 44, enclosed = 0.9) {
     N3[q] = nor[q]; N3[q + 1] = nor[q + 2]; N3[q + 2] = -nor[q + 1];
   }
   return { positions: P3, normals: N3, phase: new Float32Array(ph), count: ph.length, iso, half };
+}
+// Same result in one go (tests, fallback).
+export function buildOrbital(l, P, res = 44, enclosed = 0.9) {
+  const g = buildOrbitalSteps(l, P, res, enclosed);
+  let r = g.next();
+  while (!r.done) r = g.next();
+  return r.value;
+}
+// Same result, but gives the main thread back between slices of about `budget` ms, so no single task is long.
+const yieldToMain = () => (globalThis.scheduler?.yield ? scheduler.yield() : new Promise((r) => setTimeout(r, 0)));
+export async function buildOrbitalChunked(l, P, res = 44, enclosed = 0.9, budget = 8) {
+  const g = buildOrbitalSteps(l, P, res, enclosed);
+  let start = performance.now();
+  let r = g.next();
+  while (!r.done) {
+    if (performance.now() - start > budget) { await yieldToMain(); start = performance.now(); }
+    r = g.next();
+  }
+  return r.value;
 }
 
 // Compact cache form: positions as int16 (1/16000), normals as int8, phase as int8.

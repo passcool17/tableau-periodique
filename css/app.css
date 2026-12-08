@@ -194,8 +194,9 @@ main:focus, main:focus-visible { outline: none; }
   .src-table td:nth-child(3), .src-table td:nth-child(4) { color: var(--muted); font-size: .85rem; }
 }
 
-.toast { position: fixed; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); margin: 0;
-  background: var(--surface-2); padding: .6rem 1rem; border-radius: 999px; font-size: .9rem; }
+.bar-mid { flex: 1 1 auto; min-width: 0; display: flex; justify-content: center; }
+.toast { margin: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none;
+  background: var(--surface-2); border: 1px solid var(--line); padding: .3rem .7rem; border-radius: 999px; font-size: .8rem; color: var(--text); }
 .toast:empty { display: none; }
 
 /* Landscape phones and wider screens: visual on the left, text on the right. */
@@ -249,3 +250,11 @@ main:focus, main:focus-visible { outline: none; }
   font: 600 .8rem/1.2 var(--font-body); pointer-events: none; box-shadow: 0 4px 12px rgba(0, 0, 0, .45); }
 .swipe-hint .ico { width: 1rem; height: 1rem; }
 .scroll-x.more-right { mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); }
+
+/* Language toggle (FR | EN), top bar right */
+.lang { margin-left: auto; display: flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+.lang-btn { min-width: 44px; min-height: 44px; padding: 0 .6rem; border: 0; border-radius: 999px; background: transparent; color: var(--muted);
+  font: inherit; font-weight: 700; font-size: .9rem; letter-spacing: .04em; cursor: pointer; }
+.lang-btn[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+.lang-btn:focus-visible { outline: 3px solid var(--accent, #f5b942); outline-offset: 2px; }
+.crumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

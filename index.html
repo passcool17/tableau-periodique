@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr-CA">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Why the table has its shape</title>
-  <meta name="description" content="An interactive periodic table that shows why it has its shape: electrons filling s, p, d and f orbitals.">
+  <title>Pourquoi le tableau a cette forme</title>
+  <meta name="description" content="Un tableau périodique interactif qui montre pourquoi il a cette forme : les électrons remplissent les orbitales s, p, d et f.">
   <meta name="theme-color" content="#0e1116">
   <meta name="color-scheme" content="dark">
   <link rel="manifest" href="manifest.webmanifest">
@@ -14,16 +14,17 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="fonts/bricolage-grotesque-wght.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/app.css">
+  <script>(function(){try{var q=new URLSearchParams(location.search).get("lang"),s=localStorage.getItem("tp.lang"),l=(q==="fr"||q==="en")?q:(s==="fr"||s==="en")?s:(((navigator.languages&&navigator.languages[0])||navigator.language||"en").toLowerCase().indexOf("fr")===0?"fr":"en");document.documentElement.lang=l==="fr"?"fr-CA":"en";}catch(e){}})();</script>
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
-  <a class="skip" href="#view">Skip to content</a>
+  <a class="skip" href="#view">Aller au contenu</a>
   <header class="bar">
     <a id="home-link" class="icon-btn" href="#/" hidden></a>
     <span id="crumb" class="crumb"></span>
+    <span class="bar-mid"><p id="status" class="toast" role="status" aria-live="polite"></p></span>
   </header>
   <main id="view" tabindex="-1"></main>
-  <p id="status" class="toast" role="status" aria-live="polite"></p>
-  <noscript><p class="warn">This app needs JavaScript.</p></noscript>
+  <noscript><p class="warn" lang="fr">Cette app a besoin de JavaScript.</p><p class="warn" lang="en">This app needs JavaScript.</p></noscript>
 </body>
 </html>

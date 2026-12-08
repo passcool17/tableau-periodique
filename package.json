@@ -1,3 +1,3 @@
 { "name": "tableau-periodique", "private": true, "type": "module",
-  "scripts": { "serve": "python3 -m http.server 38631", "test": "node tests/orbital-math.mjs && node tests/e2e.mjs" },
+  "scripts": { "serve": "python3 -m http.server 38631", "test": "node tests/orbital-math.mjs && node tests/i18n.mjs && node tests/e2e.mjs && node tests/lang.mjs" },
   "devDependencies": { "playwright-core": "^1.50.0" } }

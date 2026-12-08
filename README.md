@@ -1,15 +1,15 @@
 # Why the periodic table has its shape (tableau-periodique)
 
-**State: v0.2.0, published** at https://passcool17.github.io/tableau-periodique/ (commit 8289070, Pages build 47963005245). Portal card added (portal 1.4.6, commit ce26a52). Pascal, Dec 7, 2026, 19:46: « Corrige d'abord les points faibles, publie après ». English only; French waits. Self-review grade before push: **B**.
+**State: v0.3.0 (bilingual FR + EN), local until the push** — previous published: v0.2.0 at https://passcool17.github.io/tableau-periodique/ (commit 8289070, Pages build 47963005245). Portal card added (portal 1.4.6, commit ce26a52). Pascal, Dec 7, 2026, 19:46: « Corrige d'abord les points faibles, publie après ». Pascal, Dec 7, 2026, 21:13: « bilingue svp ».
 Go: Pascal, Dec 7, 2026, 11:28 + 11:31 (Toronto), relayed by Chef de cabinet. Audience: a 14-year-old.
-English first; French comes later from the same keys (`js/i18n/fr.js`).
+English first, French added in v0.3.0 (`js/i18n/fr.js`, same keys as `en.js`).
 
 ## Run locally
 ```
 cd /workspace/apps/tableau-periodique
 npm run serve            # python3 -m http.server 38631 -> http://localhost:38631/
 npm install              # once, for the tests (playwright-core, uses /usr/bin/google-chrome)
-npm test                 # orbital mesh check + e2e at 412x915, 915x412, 1440x900 -> shots/
+npm test                 # orbital mesh check + i18n key check + e2e + bilingual checks, 412x915, 915x412, 1440x900 -> shots/
 python3 tools/build_nist.py   # regenerate js/data/nist.js from the NIST export
 ```
 
@@ -49,7 +49,18 @@ python3 tools/build_nist.py   # regenerate js/data/nist.js from the NIST export
 - **Spin arrows**: drawn as SVG shapes in the orbital boxes (no more ↑ ↓ text characters).
 - **4f surfaces**: every orbital mesh is cached (memory + IndexedDB, compact int16/int8 form, about 0.4 to 0.9 MB each); the seven f shapes are precomputed one by one while the browser is idle (not with Save-Data on). Cache key includes the app version.
 
+## v0.3.0 changes
+- **Bilingual FR + EN**: `js/i18n/fr.js` (same 277 keys as `en.js`, 118 official French element names: Hydrogène, Azote, Sodium, Potassium, Tungstène, Mercure, Lutécium, Tennesse…).
+  FR/EN toggle in the top bar (each button 48 px). Language order: `?lang=fr|en` (then remembered) > saved choice (`localStorage` `tp.lang`) > browser language (`fr*` = French) > English.
+  `<html lang>` is `fr-CA` or `en` (set before first paint by a tiny inline script). Switching keeps the page, the step and the scroll position.
+- Manifest name is bilingual: « Pourquoi le tableau périodique a cette forme · Why the periodic table has its shape ».
+- The spiral/wave warning stays explicit in French: « Représentation alternative, pas de la science reconnue. »
+- QA fixes from the v0.2.0 report:
+  - Loupe placement: candidates above the finger, below the finger, just above the controls under the table, just under the title, or to the side; the first one on screen that avoids the top bar, title, 18/32 toggle, player and Back/Next wins.
+  - Offline toast: moved into the top bar (never covers content), shorter text (« Prêt hors ligne » / “Offline ready”), 1.8 s instead of 4 s.
+  - f-orbital precompute: built in slices (generator + yield to the main thread, ~8 ms budget), only when the browser is idle (no forced 3 s timeout), shared with a user tap so a shape is never built twice.
+
 ## Next steps
 - Testeur QA · jeux & apps review of the live v0.2.0; Pascal's feedback.
-- French: `js/i18n/fr.js` (local Qwen may draft, Grok checks), then language switch.
+- French review by Pascal.
 - Real-phone test on the S20 FE (3D speed, touch), iPhone/Safari install.

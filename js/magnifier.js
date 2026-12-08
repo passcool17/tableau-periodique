@@ -37,13 +37,52 @@ export function attachMagnifier(table, { onPick, label }) {
     return best;
   }
 
+
+  // Where to put the loupe: it must not cover the top bar, the step title and key text, the 18/32 toggle,
+  // the player controls or the Back/Next bar. Candidates, in order of preference: above the finger, below the finger,
+  // pushed up so its bottom sits just above the controls under the table, pushed down just under the title/toggle,
+  // then to the right or left of the finger. The first candidate that is on screen and clear of those wins;
+  // otherwise the one covering the smallest area of them.
+  function obstacles() {
+    const list = [];
+    document.querySelectorAll('.bar, .step-head, .shape > .seg, .player, .stepnav').forEach((e) => {
+      if (!e.offsetParent && getComputedStyle(e).position !== 'sticky') return;
+      const r = e.getBoundingClientRect();
+      if (r.width && r.height && r.bottom > 0 && r.top < innerHeight) list.push(r);
+    });
+    return list;
+  }
+  const area = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+  function covered(lx, ly, obs) {
+    const box = { left: lx - 6, right: lx + LOUPE + 6, top: ly - 6, bottom: ly + LOUPE + 6 };
+    return obs.reduce((n, r) => n + area(box, r), 0);
+  }
+  function place(x, y) {
+    const obs = obstacles();
+    const grid = (scroller || table.el).getBoundingClientRect();
+    const clampX = (v) => Math.max(8, Math.min(innerWidth - LOUPE - 8, v));
+    const cx = clampX(x - LOUPE / 2);
+    const cands = [[cx, y - GAP - LOUPE], [cx, y + GAP]];
+    const under = obs.filter((r) => r.top >= grid.bottom - 4).map((r) => r.top);
+    if (under.length) cands.push([cx, Math.min(...under) - 6 - LOUPE]);
+    const aboveT = obs.filter((r) => r.bottom <= grid.top + 4).map((r) => r.bottom);
+    if (aboveT.length) cands.push([cx, Math.max(...aboveT) + 6]);
+    cands.push([x + GAP, y - LOUPE / 2], [x - GAP - LOUPE, y - LOUPE / 2]);
+    let best = null;
+    for (const [lx0, ly] of cands) {
+      const lx = clampX(lx0);
+      if (ly < 8 || ly + LOUPE > innerHeight - 8) continue;
+      const c = covered(lx, ly, obs);
+      if (c === 0) return [lx, ly];
+      if (!best || c < best[2]) best = [lx, ly, c];
+    }
+    return best ? [best[0], best[1]] : [cx, Math.max(8, y + GAP)];
+  }
+
   function show(x, y) {
     if (!shown) { build(); shown = true; loupe.hidden = false; grid.classList.add('lensing'); }
     const gr = grid.getBoundingClientRect();
-    const top = (scroller || grid).getBoundingClientRect().top;
-    let lx = x - LOUPE / 2, ly = top - LOUPE - 10;
-    if (ly < 8) ly = y + GAP; // no room above the table: put it under the finger
-    lx = Math.max(8, Math.min(innerWidth - LOUPE - 8, lx));
+    const [lx, ly] = place(x, y);
     loupe.style.transform = `translate(${Math.round(lx)}px, ${Math.round(ly)}px)`;
     const px = (x - gr.left) * MAG, py = (y - gr.top) * MAG;
     clone.style.transform = `translate(${(LOUPE / 2 - px).toFixed(1)}px, ${(LOUPE / 2 - py).toFixed(1)}px)`;
