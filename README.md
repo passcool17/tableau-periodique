@@ -1,6 +1,6 @@
 # Why the periodic table has its shape (tableau-periodique)
 
-**State: v0.2.0, weak points fixed** (Pascal, Dec 7, 2026, 19:46: « Corrige d'abord les points faibles, publie après »). Publication on GitHub Pages follows in this step. English only; French waits.
+**State: v0.2.0, published** at https://passcool17.github.io/tableau-periodique/ (commit 8289070, Pages build 47963005245). Portal card added (portal 1.4.6, commit ce26a52). Pascal, Dec 7, 2026, 19:46: « Corrige d'abord les points faibles, publie après ». English only; French waits. Self-review grade before push: **B**.
 Go: Pascal, Dec 7, 2026, 11:28 + 11:31 (Toronto), relayed by Chef de cabinet. Audience: a 14-year-old.
 English first; French comes later from the same keys (`js/i18n/fr.js`).
 
@@ -50,6 +50,6 @@ python3 tools/build_nist.py   # regenerate js/data/nist.js from the NIST export
 - **4f surfaces**: every orbital mesh is cached (memory + IndexedDB, compact int16/int8 form, about 0.4 to 0.9 MB each); the seven f shapes are precomputed one by one while the browser is idle (not with Save-Data on). Cache key includes the app version.
 
 ## Next steps
-- Pascal's review of v1; then Testeur QA; then publish (GitHub Pages) + portal card.
+- Testeur QA · jeux & apps review of the live v0.2.0; Pascal's feedback.
 - French: `js/i18n/fr.js` (local Qwen may draft, Grok checks), then language switch.
 - Real-phone test on the S20 FE (3D speed, touch), iPhone/Safari install.
