@@ -1,6 +1,6 @@
 # Why the periodic table has its shape (tableau-periodique)
 
-**State: v0.3.0 (bilingual FR + EN), local until the push** — previous published: v0.2.0 at https://passcool17.github.io/tableau-periodique/ (commit 8289070, Pages build 47963005245). Portal card added (portal 1.4.6, commit ce26a52). Pascal, Dec 7, 2026, 19:46: « Corrige d'abord les points faibles, publie après ». Pascal, Dec 7, 2026, 21:13: « bilingue svp ».
+**State: v0.3.0 (bilingual FR + EN), published** at https://passcool17.github.io/tableau-periodique/ (commit d8e0f22, Pages run 47977390914 success). Portal card v0.3.0 (portal 1.4.9, commit ac908e4), under the Apps filter. Previous: v0.2.0 (commit 8289070). Pascal, Dec 7, 2026, 19:46: « Corrige d'abord les points faibles, publie après ». Pascal, Dec 7, 2026, 21:13: « bilingue svp ».
 Go: Pascal, Dec 7, 2026, 11:28 + 11:31 (Toronto), relayed by Chef de cabinet. Audience: a 14-year-old.
 English first, French added in v0.3.0 (`js/i18n/fr.js`, same keys as `en.js`).
 
